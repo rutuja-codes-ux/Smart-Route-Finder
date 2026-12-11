@@ -71,8 +71,10 @@ inline RouteResult makeRouteResult(
         result.path.push_back(graph.idAt(*position));
     }
     for (std::size_t index = 1; index < reverseIndices.size(); ++index) {
-        const Edge* edge = graph.edgeById(parentEdge[reverseIndices[index]]);
+        const std::size_t edgeId = parentEdge[reverseIndices[index]];
+        const Edge* edge = graph.edgeById(edgeId);
         if (edge != nullptr) {
+            result.edgePath.push_back(edgeId);
             result.totalDistanceKm += edge->distanceKm;
             result.totalTimeHours += edgeTravelTimeHours(*edge);
         }

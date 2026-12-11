@@ -15,6 +15,7 @@ enum class WeightMode {
 struct RouteResult {
     bool found = false;
     std::vector<int> path;
+    std::vector<std::size_t> edgePath;
     double totalDistanceKm = 0.0;
     double totalTimeHours = 0.0;
     std::size_t visitedNodes = 0;
