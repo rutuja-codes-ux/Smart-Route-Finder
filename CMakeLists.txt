@@ -9,5 +9,6 @@ add_executable(smart_route_finder
     src/main.cpp
     src/graph.cpp
     src/dijkstra.cpp
+    src/astar.cpp
 )
 target_compile_options(smart_route_finder PRIVATE -Wall -Wextra -Wpedantic)
