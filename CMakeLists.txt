@@ -12,5 +12,6 @@ add_executable(smart_route_finder
     src/astar.cpp
     src/bfs.cpp
     src/alternative.cpp
+    src/tsp.cpp
 )
 target_compile_options(smart_route_finder PRIVATE -Wall -Wextra -Wpedantic)
