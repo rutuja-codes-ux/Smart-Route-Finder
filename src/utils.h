@@ -70,8 +70,8 @@ inline RouteResult makeRouteResult(
          position != reverseIndices.rend(); ++position) {
         result.path.push_back(graph.idAt(*position));
     }
-    for (std::size_t index = 1; index < reverseIndices.size(); ++index) {
-        const std::size_t edgeId = parentEdge[reverseIndices[index]];
+    for (std::size_t index = reverseIndices.size() - 1; index > 0; --index) {
+        const std::size_t edgeId = parentEdge[reverseIndices[index - 1]];
         const Edge* edge = graph.edgeById(edgeId);
         if (edge != nullptr) {
             result.edgePath.push_back(edgeId);
