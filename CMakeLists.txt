@@ -39,11 +39,20 @@ if(BUILD_TESTING)
     add_test(NAME route_tests COMMAND route_tests)
 endif()
 
-foreach(target smart_route_finder graph_generator route_benchmark)
-    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
-endforeach()
-if(BUILD_TESTING)
-    target_compile_options(route_tests PRIVATE
-        -Wall -Wextra -Wpedantic -UNDEBUG
-    )
+if(MSVC)
+    foreach(target smart_route_finder graph_generator route_benchmark)
+        target_compile_options(${target} PRIVATE /W4)
+    endforeach()
+    if(BUILD_TESTING)
+        target_compile_options(route_tests PRIVATE /W4 /UNDEBUG)
+    endif()
+else()
+    foreach(target smart_route_finder graph_generator route_benchmark)
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    endforeach()
+    if(BUILD_TESTING)
+        target_compile_options(route_tests PRIVATE
+            -Wall -Wextra -Wpedantic -UNDEBUG
+        )
+    endif()
 endif()

@@ -157,7 +157,8 @@ bool Graph::addNode(int id, const std::string& name, double latitude,
         error = "Duplicate place id: " + std::to_string(id);
         return false;
     }
-    if (name.empty() || !std::isfinite(latitude) || !std::isfinite(longitude) ||
+    if (id < 0 || name.empty() || !std::isfinite(latitude) ||
+        !std::isfinite(longitude) ||
         latitude < -90.0 || latitude > 90.0 ||
         longitude < -180.0 || longitude > 180.0) {
         error = "Invalid place data for id " + std::to_string(id);

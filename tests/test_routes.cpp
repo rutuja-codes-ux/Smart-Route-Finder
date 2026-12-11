@@ -209,6 +209,25 @@ void testCsvErrorsAndNameSearch()
     assert(error.find("must be positive") != std::string::npos);
 
     {
+        std::ofstream edges(edgesPath);
+        edges << "from,to,distance_km,speed_limit_kmph,one_way\n"
+              << "1,2,3,0,0\n";
+    }
+    assert(!routefinder::Graph::loadFromCsv(graph, nodesPath.string(),
+                                            edgesPath.string(), error));
+    assert(error.find("must be positive") != std::string::npos);
+
+    {
+        std::ofstream nodes(nodesPath);
+        nodes << "id,name,latitude,longitude\n"
+              << "1,Alpha,19.0,74.0\n"
+              << "2,Beta,19.1\n";
+    }
+    assert(!routefinder::Graph::loadFromCsv(graph, nodesPath.string(),
+                                            edgesPath.string(), error));
+    assert(error.find("Malformed nodes CSV line") != std::string::npos);
+
+    {
         std::ofstream nodes(nodesPath);
         nodes << "id,name,latitude,longitude\n"
               << "1,Alpha Place,19.0,74.0\n"
