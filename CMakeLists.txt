@@ -14,4 +14,16 @@ add_executable(smart_route_finder
     src/alternative.cpp
     src/tsp.cpp
 )
-target_compile_options(smart_route_finder PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(graph_generator tools/generate_graph.cpp)
+add_executable(route_benchmark
+    tools/benchmark.cpp
+    src/graph.cpp
+    src/dijkstra.cpp
+    src/astar.cpp
+)
+target_include_directories(route_benchmark PRIVATE src)
+
+foreach(target smart_route_finder graph_generator route_benchmark)
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+endforeach()
