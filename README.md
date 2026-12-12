@@ -1,164 +1,343 @@
 # Smart Route Finder
 
-Smart Route Finder loads a small road network from CSV files and finds routes between places.
-It offers distance, estimated-time, fewest-road, alternative-route, and multi-stop searches.
-Roads and places can be temporarily blocked while the program is running.
-The project also includes a graph generator, a benchmark tool, and unit tests.
+<div align="center">
+  <img src="docs/banner.svg" alt="Smart Route Finder banner" width="800">
 
-## Build and run
+  <p><strong>Shortest routes on a road network using graph algorithms</strong></p>
 
-Install a C++17 compiler and CMake, then run these commands from the project directory:
+  <p>
+    <img src="https://img.shields.io/badge/C%2B%2B-17-1f5a78" alt="C++17">
+    <img src="https://img.shields.io/badge/CMake-3.16%2B-064f8c" alt="CMake 3.16 plus">
+    <img src="https://img.shields.io/badge/tests-passing-2f9e44" alt="Tests passing">
+    <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license">
+    <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-5b6472" alt="Linux macOS and Windows">
+  </p>
+</div>
 
-```text
-cmake -S . -B build
-cmake --build build --config Release
+**[Features](#features) · [Quick Start](#quick-start) · [How It Works](#how-it-works) · [Benchmarks](#benchmarks) · [Project Structure](#project-structure)**
+
+---
+
+## Overview
+
+Smart Route Finder is a C++17 command-line application for finding routes in a sample road network loaded from CSV. It supports shortest-distance and travel-time routes, fewest-road routes, alternative paths, road and place blocking, and multi-stop trips.
+
+The project demonstrates graph algorithms, priority queues, CSV data loading, and dynamic programming with a small, interactive menu.
+
+<div align="center">
+  <img src="docs/route-map.svg" alt="Map of the included places and the real Sangamner to Pune shortest route" width="800">
+</div>
+
+---
+
+## Features
+
+| Feature | What it does |
+|---|---|
+| Dijkstra | Finds the lowest-cost route by road distance or estimated travel time. |
+| A* | Uses a haversine lower-bound heuristic to guide the Dijkstra-style search. |
+| BFS | Finds the route with the fewest road segments. |
+| Blocking | Temporarily blocks or unblocks places and roads in memory. |
+| Alternative route | Blocks roads from the best route and returns the best different result. |
+| Multi-stop trip | Uses shortest-path precomputation and bitmask DP for up to 8 stops. |
+| Compare mode | Runs Dijkstra and A* for the same query and reports route, time, and nodes visited. |
+| Graph generator | Creates reproducible test graphs with a fixed seed. |
+| Benchmark tool | Measures average route time and nodes visited over random queries. |
+| Unit tests | Uses plain assertions and CTest across routing, CSV, and blocking cases. |
+
+---
+
+## Quick Start
+
+### Prerequisites
+
+- A C++17 compiler
+- CMake 3.16 or newer
+- Ninja or Visual Studio, when available
+
+### 1. Clone
+
+```bash
+git clone https://github.com/rutuja-codes-ux/Smart-Route-Finder.git
+cd Smart-Route-Finder
+```
+
+### 2. Configure and build
+
+| OS | Configure | Build |
+|---|---|---|
+| Linux/macOS | `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release` | `cmake --build build --config Release` |
+| Windows Visual Studio | `cmake -S . -B build` | `cmake --build build --config Release` |
+| Windows MinGW/Ninja | `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release` | `cmake --build build --config Release` |
+
+### 3. Test
+
+```bash
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-Run the program from the project directory so its relative `data/` paths resolve:
+### 4. Run
 
-```text
-Linux/macOS: ./build/smart_route_finder
-Windows (Visual Studio): .\build\Release\smart_route_finder.exe
-Windows (MinGW or Ninja): .\build\smart_route_finder.exe
+Run from the project directory because `data/nodes.csv` and `data/edges.csv` are resolved by relative path.
+
+| OS | Command |
+|---|---|
+| Linux/macOS | `./build/smart_route_finder` |
+| Windows Visual Studio | `.\build\Release\smart_route_finder.exe` |
+| Windows MinGW/Ninja | `.\build\smart_route_finder.exe` |
+
+To generate and benchmark a graph:
+
+```bash
+# Linux/macOS
+./build/graph_generator 100000 generated_nodes.csv generated_edges.csv
+./build/route_benchmark generated_nodes.csv generated_edges.csv 100
+
+# Windows
+.\build\graph_generator.exe 100000 generated_nodes.csv generated_edges.csv
+.\build\route_benchmark.exe generated_nodes.csv generated_edges.csv 100
 ```
 
-The menu starts by loading `data/nodes.csv` and `data/edges.csv`. Place names are matched
-case-insensitively; a place id can also be entered. To generate a test graph and compare
-the route algorithms, run:
+The generator uses fixed seed `20261211`.
 
-```text
-build/graph_generator 100000 generated_nodes.csv generated_edges.csv
-build/route_benchmark generated_nodes.csv generated_edges.csv 100
-```
+---
 
-On Windows, use `.\build\graph_generator.exe` and `.\build\route_benchmark.exe`.
-The generator uses a fixed seed, so the same node count produces the same graph.
+## Sample Session
 
-## UI/UX design
+The image is generated from actual menu output for the Sangamner-to-Pune Dijkstra query.
 
-The UI/UX for this project is the experience of using its command-line interface:
-there is no graphical interface. The menu is designed to make the available
-actions easy to scan, the prompts guide each task one step at a time, and the
-results keep the important route details together.
+<div align="center">
+  <img src="docs/terminal-session.svg" alt="Captured terminal session for a Sangamner to Pune shortest route" width="800">
+</div>
 
-| UI/UX principle | How it works in the application |
-| --- | --- |
-| **Easy to scan** | Numbered menu options use short, task-focused labels; `0` always exits. |
-| **Flexible input** | Route prompts accept an exact place name or its id. Place search accepts partial names without case sensitivity. |
-| **Guided interaction** | A route query asks for the start, destination, and optimization preference in order. |
-| **Useful results** | Route output puts the named path, distance, estimated travel time, and relevant search details together. |
-| **Recoverable actions** | The menu returns after each task. Roads and places can be unblocked again without restarting. |
-| **Clear feedback** | Invalid menu choices, unknown places, and unavailable routes produce explanatory messages. |
-
-### Typical route-search flow
-
-1. Choose **Shortest route with Dijkstra** or **Shortest route with A***.
-2. Enter a start and destination by name or id.
-3. Choose whether to optimize distance or estimated travel time.
-4. Review the route and its distance and time estimate, then return to the menu.
-
-### Screenshots
-
-The screenshots show real runs of the console application and make its interaction
-flow easier to understand at a glance.
-
-#### Menu and place search
-
-The numbered menu keeps the main features visible. The search option can list
-places or find matches from a partial name.
-
-![Smart Route Finder menu and initial place search](docs/screenshots/menu-and-place-search.png)
-
-#### Place directory
-
-The directory shows the sample places with ids, which can be entered directly
-when choosing route endpoints.
-
-![Smart Route Finder place directory](docs/screenshots/place-directory.png)
-
-#### Shortest route
-
-This travel-time query finds a route from Sangamner (id 8) to Rahuri (id 17).
-The result shows the chosen path, distance, estimated travel time, and number
-of nodes visited.
-
-![Dijkstra route from Sangamner to Rahuri](docs/screenshots/dijkstra-route.png)
-
-#### Alternative route
-
-The alternative-route result demonstrates how a different route is presented
-after the program temporarily blocks roads on the best path and compares
-alternatives.
-
-![Alternative route from Sangamner to Rahuri](docs/screenshots/alternative-route.png)
-
-## Sample session
-
-Excerpt from an actual run using the included sample data (menu prompts omitted):
+<details>
+<summary>View the captured route output</summary>
 
 ```text
 Loaded 25 places and 37 roads.
-Route: Pune -> Chakan -> Rajgurunagar -> Manchar -> Narayangaon -> Akole -> Sangamner -> Nashik
-Distance: 249 km
-Estimated travel time: 4 h 22 min
-Nodes visited: 21
+Route: Sangamner -> Akole -> Narayangaon -> Manchar -> Rajgurunagar -> Chakan -> Pune
+Distance: 171 km
+Estimated travel time: 3 h 4 min
+Nodes visited: 23
 ```
 
-All distances are approximate and should be checked against Google Maps before use.
-Estimated travel time divides each road's distance by its listed speed limit; it does not
-account for traffic, stops, or changing conditions.
+</details>
 
-## Algorithms
+---
 
-| Algorithm | Purpose | Time complexity |
-| --- | --- | --- |
-| Dijkstra | Shortest route by distance or estimated travel time | `O((V + E) log V)` |
-| A* | Shortest route using a haversine lower-bound heuristic | `O((V + E) log V)` worst case |
-| BFS | Route using the fewest roads | `O(V + E)` |
-| Bitmask dynamic programming | Best order for up to 12 destinations | `O(n^2 * 2^n)` for the DP |
+## How It Works
 
-`V` is the number of places, `E` the number of roads, and `n` the number of destinations.
-The trip planner first calculates shortest paths between its selected places, then applies
-the bitmask DP to choose their visiting order. The A* time heuristic divides straight-line
-distance by the fastest speed limit in the loaded graph.
+| Algorithm | Use | Time complexity | Space |
+|---|---|---|---|
+| Dijkstra | Minimum distance or travel time | `O((V + E) log V)` | `O(V + E)` |
+| A* | Minimum distance or travel time, directed by a heuristic | `O((V + E) log V)` worst case | `O(V + E)` |
+| BFS | Fewest road segments | `O(V + E)` | `O(V)` |
+| Bitmask dynamic programming | Visiting-order trip plan | `O(n^2 × 2^n)` | `O(n × 2^n)` |
 
-## Benchmark
+**Dijkstra** maintains the lowest known cost for every place and uses a priority queue to process the next lowest-cost place.
 
-Measured on this machine with a Release build: Windows 11 Home Single Language,
-12th Gen Intel Core i5-12450HX. The generator and the benchmark both used seed `20261211`.
-The generated graph had 100,000 places and 219,365 roads; results average 100 random
-start/destination queries. Each query also verified that Dijkstra and A* returned the
-same distance.
+**A*** adds a remaining-cost estimate to the cost-so-far. It uses haversine straight-line distance for distance mode and divides that distance by the graph's maximum speed for time mode.
 
-| Algorithm | Average time | Average nodes visited |
-| --- | ---: | ---: |
-| Dijkstra | 24,656.5 microseconds | 52,556 |
-| A* | 10,017.1 microseconds | 14,227.2 |
+**BFS** explores the graph in road-count layers, first finding the route with the fewest road segments.
 
-These are measurements from this machine and build, not performance guarantees.
+**Multi-stop trip** computes shortest paths between selected places, stores a bitmask state for visited stops, and reconstructs the least-cost order.
 
-## Project structure
+```mermaid
+flowchart LR
+    A[Load nodes.csv and edges.csv] --> B[Build places and adjacency list]
+    B --> C[Select menu algorithm]
+    C --> D[Dijkstra / A* / BFS / Trip DP]
+    D --> E[Print route, cost, and visited data]
+```
+
+```mermaid
+flowchart LR
+    N[nodes.csv] --> NF[id]
+    N --> NN[name]
+    N --> NL[latitude]
+    N --> NO[longitude]
+    E[edges.csv] --> EF[from]
+    E --> ET[to]
+    E --> ED[distance_km]
+    E --> ES[speed_limit_kmph]
+    E --> EW[one_way]
+    NF --> G[Graph place vector]
+    NN --> G
+    NL --> G
+    NO --> G
+    EF --> H[Graph edge vector]
+    ET --> H
+    ED --> H
+    ES --> H
+    EW --> H
+    G --> I[Adjacency list]
+    H --> I
+```
+
+---
+
+## Benchmarks
+
+The benchmark used a 100,000-place generated graph and 100 random, unique start/destination queries. It verified that Dijkstra and A* return the same distance for every query.
+
+| Graph size | Queries | Algorithm | Average time | Average nodes visited | Result |
+|---|---:|---|---:|---:|---|
+| 100,000 places, 219,365 roads | 100 | Dijkstra | 81,265.6 µs | 52,556 | baseline |
+| 100,000 places, 219,365 roads | 100 | A* | 33,262.3 µs | 14,227.2 | 2.44x lower average time |
+
+A* visited 3.69x fewer nodes on this run.
+
+<div align="center">
+  <img src="docs/dijkstra-vs-astar.svg" alt="Bar chart comparing real Dijkstra and A-star benchmark time and nodes visited" width="800">
+</div>
+
+**Machine and build**
+
+- Microsoft Windows 11 Home Single Language
+- 12th Gen Intel(R) Core(TM) i5-12450HX
+- GNU C++ 16.2.0
+- CMake with Ninja
+- Release build
+- Compiler flags: `-O3 -DNDEBUG -Wall -Wextra -Wpedantic`
+- Benchmark seed: `20261211`
+
+**Reproduce**
+
+```bash
+cmake -S . -B build-validation -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-validation --config Release
+./build-validation/graph_generator 100000 generated_nodes.csv generated_edges.csv
+./build-validation/route_benchmark generated_nodes.csv generated_edges.csv 100
+```
+
+On Windows, add `.exe` to the executable names and run them as shown in Quick Start.
+
+A* is most useful when the destination and graph geometry give the heuristic clear direction. It may help less in graphs with irregular road costs or when the heuristic offers little guidance.
+
+---
+
+## Data
+
+The included sample uses 25 named places and 37 roads. The files contain a small road network for Maharashtra and nearby places; the route labels and coordinates are illustrative rather than a navigation service.
+
+Distances and travel times are approximate. The application does not account for traffic, closures, fuel stops, or changes in road conditions.
+
+### `data/nodes.csv`
+
+| Column | Meaning |
+|---|---|
+| `id` | Integer place identifier used by the menu and CSV edges. |
+| `name` | Place name, matched exactly for route prompts and partially for search. |
+| `latitude` | Place latitude in decimal degrees. |
+| `longitude` | Place longitude in decimal degrees. |
+
+### `data/edges.csv`
+
+| Column | Meaning |
+|---|---|
+| `from` | Starting place id. |
+| `to` | Destination place id. |
+| `distance_km` | Road distance in kilometres. |
+| `speed_limit_kmph` | Static speed limit used for travel-time estimates. |
+| `one_way` | `1` for one-way; `0` for a bidirectional road. |
+
+---
+
+## Testing
+
+The test executable uses plain C++ assertions and is registered with CTest. The suite covers:
+
+- Known shortest routes and travel-time costs
+- Disconnected graphs and one-way roads
+- Blocked places and roads
+- Alternative-route behavior
+- BFS fewest-road routes
+- Multi-stop bitmask dynamic programming
+- Random Dijkstra/A* distance and time comparisons
+- Malformed CSV, duplicate data, invalid values, and name search
+
+```bash
+ctest --test-dir build -C Release --output-on-failure
+```
+
+Real result: **1/1 CTest test passed**. The `route_tests` executable printed `All route finder tests passed.` in 0.05 seconds for the verification run.
+
+---
+
+## Project Structure
 
 ```text
-data/          Sample places and roads in CSV format
-src/           Menu, graph loading, and route algorithms
-tests/         Plain-assert unit tests run by CTest
-tools/         Reproducible graph generator and benchmark executable
-CMakeLists.txt C++17 build and test configuration
-NOTES.md       Algorithm explanations and interview practice
+Smart-Route-Finder/
+├── CMakeLists.txt                  # C++17 targets, warnings, and CTest registration
+├── LICENSE                         # MIT license for Rutuja Jadhav
+├── README.md                       # Project overview and usage
+├── data/
+│   ├── nodes.csv                   # Place ids, names, latitude, and longitude
+│   └── edges.csv                   # Road endpoints, distance, speed, and direction
+├── docs/
+│   ├── banner.svg                  # Project banner
+│   ├── route-map.svg               # Real Sangamner-to-Pune route map
+│   ├── terminal-session.svg        # Captured console route session
+│   └── dijkstra-vs-astar.svg       # Benchmark comparison chart
+├── src/
+│   ├── main.cpp                    # Menu and console interaction
+│   ├── graph.cpp / graph.h         # CSV loading and adjacency-list graph
+│   ├── dijkstra.cpp / astar.cpp    # Shortest-route algorithms
+│   ├── bfs.cpp                     # Fewest-road route search
+│   ├── alternative.cpp             # Alternative-route search
+│   ├── tsp.cpp                     # Multi-stop bitmask DP
+│   ├── algorithms.h                # Shared route result types
+│   └── utils.h                     # Haversine and route formatting helpers
+├── tests/
+│   └── test_routes.cpp             # Plain-assert routing and CSV tests
+└── tools/
+    ├── benchmark.cpp                # Dijkstra/A* benchmark executable
+    ├── generate_graph.cpp           # Reproducible graph generator
+    ├── make_banner.py               # Generates the project banner
+    ├── make_map.py                  # Generates the route map from CSV data
+    ├── make_benchmark_chart.py      # Generates the benchmark chart
+    └── make_terminal.py             # Builds terminal SVG from captured output
 ```
 
-## Limitations
+---
 
-- Road distances are approximate; check them against Google Maps.
-- Travel-time estimates use static speed limits and do not include live traffic.
-- The road network and block/unblock changes are in-memory only.
-- The multi-stop trip planner supports at most 12 destinations.
-- The CSV reader expects the documented headers and unquoted, comma-separated fields.
+## Design Decisions
 
-## Possible improvements
+- An **adjacency list** fits the sparse road network better than a place-by-place matrix.
+- A **priority queue** makes Dijkstra and A* select their next lowest-cost place efficiently.
+- The A* heuristic uses the haversine distance and is admissible because straight-line distance cannot exceed road distance.
+- The multi-stop planner is capped at 12 destinations in the implementation; the menu accepts 3–8 places for a simpler interactive flow.
+- Blocking changes each place or edge's in-memory state, so route searches skip it without modifying the CSV graph.
 
-- Replace approximate road lengths with verified measurements.
-- Allow the input CSV paths to be selected when starting the program.
-- Add more tests for larger files and unusual CSV input.
+---
+
+## Limitations and Future Improvements
+
+**Limitations**
+
+- The graph is static and is loaded from local CSV files.
+- It has no live traffic or road-condition data.
+- Road distances and place coordinates are approximate.
+- Travel times use a fixed speed per road and ignore stops.
+- The route is available only through a command-line interface.
+- CSV names and fields have no quoted-comma support.
+
+**Possible improvements**
+
+- Add verified road measurements and more complete place data.
+- Add optional custom CSV paths and validation reports.
+- Add live traffic through a clearly marked external data source.
+- Add a graphical or web interface.
+- Add cross-platform CI and larger randomized test coverage.
+
+---
+
+## Author
+
+Created by **Rutuja Jadhav**.
+
+- GitHub: [rutuja-codes-ux](https://github.com/rutuja-codes-ux)
+
+## License
+
+MIT License. Copyright (c) 2026 Rutuja Jadhav.
