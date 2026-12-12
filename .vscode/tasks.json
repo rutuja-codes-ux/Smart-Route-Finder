@@ -1,0 +1,13 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run Smart Route Finder",
+			"type": "shell",
+			"command": ".\\build\\smart_route_finder.exe",
+			"args": [],
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}

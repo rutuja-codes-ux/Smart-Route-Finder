@@ -35,6 +35,64 @@ build/route_benchmark generated_nodes.csv generated_edges.csv 100
 On Windows, use `.\build\graph_generator.exe` and `.\build\route_benchmark.exe`.
 The generator uses a fixed seed, so the same node count produces the same graph.
 
+## UI/UX design
+
+The UI/UX for this project is the experience of using its command-line interface:
+there is no graphical interface. The menu is designed to make the available
+actions easy to scan, the prompts guide each task one step at a time, and the
+results keep the important route details together.
+
+| UI/UX principle | How it works in the application |
+| --- | --- |
+| **Easy to scan** | Numbered menu options use short, task-focused labels; `0` always exits. |
+| **Flexible input** | Route prompts accept an exact place name or its id. Place search accepts partial names without case sensitivity. |
+| **Guided interaction** | A route query asks for the start, destination, and optimization preference in order. |
+| **Useful results** | Route output puts the named path, distance, estimated travel time, and relevant search details together. |
+| **Recoverable actions** | The menu returns after each task. Roads and places can be unblocked again without restarting. |
+| **Clear feedback** | Invalid menu choices, unknown places, and unavailable routes produce explanatory messages. |
+
+### Typical route-search flow
+
+1. Choose **Shortest route with Dijkstra** or **Shortest route with A***.
+2. Enter a start and destination by name or id.
+3. Choose whether to optimize distance or estimated travel time.
+4. Review the route and its distance and time estimate, then return to the menu.
+
+### Screenshots
+
+The screenshots show real runs of the console application and make its interaction
+flow easier to understand at a glance.
+
+#### Menu and place search
+
+The numbered menu keeps the main features visible. The search option can list
+places or find matches from a partial name.
+
+![Smart Route Finder menu and initial place search](docs/screenshots/menu-and-place-search.png)
+
+#### Place directory
+
+The directory shows the sample places with ids, which can be entered directly
+when choosing route endpoints.
+
+![Smart Route Finder place directory](docs/screenshots/place-directory.png)
+
+#### Shortest route
+
+This travel-time query finds a route from Sangamner (id 8) to Rahuri (id 17).
+The result shows the chosen path, distance, estimated travel time, and number
+of nodes visited.
+
+![Dijkstra route from Sangamner to Rahuri](docs/screenshots/dijkstra-route.png)
+
+#### Alternative route
+
+The alternative-route result demonstrates how a different route is presented
+after the program temporarily blocks roads on the best path and compares
+alternatives.
+
+![Alternative route from Sangamner to Rahuri](docs/screenshots/alternative-route.png)
+
 ## Sample session
 
 Excerpt from an actual run using the included sample data (menu prompts omitted):
